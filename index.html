@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV World AI</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#070b14;--panel:#101827;--panel2:#172235;--line:#26354d;--text:#eef4ff;--muted:#9aabc4;--accent:#52d6c8;--gold:#f3c969}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:#0a101c}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:21px;letter-spacing:.4px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#55e0d0,#3776db);display:grid;place-items:center;color:#06101b;font-size:19px}
+.brand span em{font-style:normal;color:var(--accent)}.header-right{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,.85fr);gap:16px;padding:16px;min-height:calc(100vh - 72px)}
+.left,.right{min-width:0;display:flex;flex-direction:column;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.map-head,.section-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+h1,h2,h3,p{margin:0}.map-head h1{font-size:16px}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.map-actions{display:flex;gap:8px;align-items:center}.map-actions button,.ghost,.country-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer}
+.map-actions button:hover,.ghost:hover,.country-btn:hover{border-color:var(--accent)}
+#map{height:min(66vh,690px);min-height:440px;background:#0a1422}
+.map-note{padding:9px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.leaflet-container{background:#0a1422;font:inherit}.leaflet-control-attribution{font-size:9px!important}
+.pin{width:27px;height:27px;border:2px solid #fff;border-radius:50%;background:#12a99d;box-shadow:0 0 0 5px #12a99d44;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800}
+.pin.active{background:#e0a52c;box-shadow:0 0 0 6px #e0a52c55}
+.player-wrap{padding:14px}.video-shell{background:#02050a;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;position:relative}
+video{width:100%;height:100%;background:#000;object-fit:contain}.placeholder{text-align:center;color:var(--muted);padding:20px}.placeholder .big{font-size:42px;margin-bottom:8px}
+.now{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:12px}.now strong{font-size:15px}.live{color:#ff7676;font-size:11px;font-weight:800;letter-spacing:1px}.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff5e68;margin-right:6px}
+.channel-tools{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}input,select{min-width:0;background:#0b1320;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 11px;outline:none}input{flex:1}input:focus,select:focus{border-color:var(--accent)}
+.channel-list{padding:8px;display:grid;gap:7px;max-height:340px;overflow:auto}
+.channel{width:100%;display:flex;gap:11px;align-items:center;text-align:left;background:#111d2e;border:1px solid transparent;border-radius:11px;padding:10px;color:var(--text);cursor:pointer}
+.channel:hover,.channel.selected{border-color:var(--accent);background:#14283a}
+.channel-logo{width:42px;height:42px;border-radius:9px;background:#202f45;display:grid;place-items:center;flex-shrink:0;overflow:hidden;color:var(--gold);font-weight:800}
+.channel-logo img{width:100%;height:100%;object-fit:contain;background:white}.channel-info{min-width:0;flex:1}.channel-info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.channel-info small{display:block;color:var(--muted);font-size:11px;margin-top:2px}.tag{font-size:10px;color:var(--accent);border:1px solid #27675f;padding:3px 6px;border-radius:20px}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+.country-strip{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px}.country-btn{font-size:12px}
+footer{padding:12px 20px;color:#75869e;font-size:11px;text-align:center;border-top:1px solid var(--line)}
+@media(max-width:950px){main{grid-template-columns:1fr}.right{display:grid;grid-template-columns:1fr}.left #map{height:54vh;min-height:360px}}
+@media(max-width:560px){header{padding:0 14px}.header-right{display:none}main{padding:9px;gap:10px}.map-head{align-items:flex-start;gap:10px}.map-actions button{padding:7px}.map-head h1{font-size:14px}#map{min-height:330px;height:48vh}.now{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">▶</div><span>TV <em>WORLD</em> AI</span></div><div class="header-right">Dünyanın televizyon kanalları · Tek ekranda</div></header>
+<main>
+<section class="left">
+ <div class="panel">
+  <div class="map-head"><div><h1>İnteraktif Dünya Haritası</h1><div class="sub">Bir ülkeye veya kanal işaretine tıkla · Harita sabittir, sürükleyip yakınlaştırabilirsin</div></div>
+   <div class="map-actions"><button id="zoomOut" title="Uzaklaştır">−</button><button id="zoomIn" title="Yakınlaştır">+</button><button id="resetMap">Dünyayı göster</button></div>
+  </div>
+  <div id="map"></div><div class="map-note">Harita: OpenStreetMap · İşaretler, yayın dizininde konumu bulunan televizyon kanallarını gösterir.</div>
+ </div>
+ <div class="panel">
+  <div class="section-head"><div><h3>Şimdi İzleniyor</h3><div class="sub">Seçtiğin televizyon yayını</div></div><span class="live" id="liveState">HAZIR</span></div>
+  <div class="player-wrap"><div class="video-shell" id="videoShell"><div class="placeholder"><div class="big">📺</div><b>TV World AI</b><p>İzlemek için haritadan bir ülke ve kanal seç.</p></div></div><div class="now"><div><strong id="playingName">Henüz kanal seçilmedi</strong><div class="sub" id="playingCountry">Canlı yayın oynatıcı</div></div><button class="ghost" id="stopBtn">Yayını durdur</button></div></div>
+ </div>
+</section>
+<aside class="right">
+ <div class="panel">
+  <div class="section-head"><div><h3 id="listTitle">Televizyon Kanalları</h3><div class="sub" id="listSub">Haritadan ülke seçerek kanalları keşfet</div></div><span class="tag" id="countTag">YÜKLENİYOR</span></div>
+  <div class="channel-tools"><input id="search" placeholder="Kanal adı ara..." aria-label="Kanal ara"><select id="languageFilter" aria-label="Dil filtresi"><option value="">Tüm diller</option></select></div>
+  <div class="channel-list" id="channels"><div class="empty">Televizyon kanalları yükleniyor…</div></div>
+ </div>
+ <div class="panel">
+  <div class="section-head"><div><h3>Hızlı Ülke Seçimi</h3><div class="sub">Öne çıkan yayın bölgeleri</div></div></div>
+  <div class="country-strip" id="quickCountries">
+   <button class="country-btn" data-code="TR">🇹🇷 Türkiye</button><button class="country-btn" data-code="US">🇺🇸 ABD</button><button class="country-btn" data-code="GB">🇬🇧 Birleşik Krallık</button><button class="country-btn" data-code="DE">🇩🇪 Almanya</button><button class="country-btn" data-code="FR">🇫🇷 Fransa</button><button class="country-btn" data-code="JP">🇯🇵 Japonya</button><button class="country-btn" data-code="IN">🇮🇳 Hindistan</button><button class="country-btn" data-code="BR">🇧🇷 Brezilya</button>
+  </div>
+ </div>
+ <div class="panel"><div class="section-head"><div><h3>Yayın Bilgisi</h3><div class="sub">Açık yayın dizini üzerinden erişim</div></div></div><div style="padding:14px;color:var(--muted);font-size:12px">Bu prototip, IPTV-org açık kanal ve yayın listelerini kullanır. Bazı kanallar bölgesel kısıtlama, yayıncı politikası, tarayıcı uyumluluğu veya bağlantı kesintisi nedeniyle oynatılamayabilir. Yalnızca erişim hakkınız bulunan yayınları izleyin.</div></div>
+</aside>
+</main>
+<footer>TV World AI · Fedora 45 üzerinde modern web tarayıcısıyla çalışır · İnternet bağlantısı gerektirir</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+const API='https://iptv-org.github.io/api';
+const map=L.map('map',{center:[22,0],zoom:2,minZoom:2,maxZoom:8,worldCopyJump:false,zoomControl:false,scrollWheelZoom:true});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+L.control.zoom({position:'bottomright'}).addTo(map);
+let allChannels=[],allStreams=[],countryNames={},selectedCode='',selectedChannel=null,hls=null,markers=[];
+const $=id=>document.getElementById(id);
+function escapeHtml(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function countryName(code){return countryNames[code]||code||'Bilinmeyen ülke'}
+function iconFor(ch,active=false){return L.divIcon({className:'',html:`<div class="pin ${active?'active':''}">TV</div>`,iconSize:[27,27],iconAnchor:[13,13]})}
+function streamFor(id){return allStreams.find(s=>s.channel===id && s.url)?.url}
+function showChannels(code){
+ selectedCode=code;const name=countryName(code);
+ $('listTitle').textContent=name+' TV Kanalları';$('listSub').textContent='Bu ülkedeki erişilebilir kanal listesi';renderChannels();
+}
+function renderChannels(){
+ const q=$('search').value.toLowerCase(),lang=$('languageFilter').value;
+ let list=allChannels.filter(c=>c.country===selectedCode && (c.name||'').toLowerCase().includes(q) && (!lang||(c.languages||[]).includes(lang)));
+ list=list.slice(0,500);
+ $('countTag').textContent=list.length+' KANAL';
+ $('channels').innerHTML=list.length?list.map(c=>`<button class="channel ${selectedChannel?.id===c.id?'selected':''}" data-id="${escapeHtml(c.id)}"><div class="channel-logo">${c.logo?`<img loading="lazy" src="${escapeHtml(c.logo)}" onerror="this.remove();this.parentElement.textContent='TV'">`:'TV'}</div><div class="channel-info"><b>${escapeHtml(c.name||'İsimsiz kanal')}</b><small>${escapeHtml((c.languages||[]).join(', ')||'Dil belirtilmemiş')} · ${escapeHtml(c.categories?.slice(0,2).join(', ')||'Genel')}</small></div><span class="tag">İZLE</span></button>`).join(''):`<div class="empty">Bu ülkede aramana uygun kanal bulunamadı. Başka bir ülke seçebilir veya aramayı temizleyebilirsin.</div>`;
+ document.querySelectorAll('.channel').forEach(el=>el.addEventListener('click',()=>playChannel(el.dataset.id)));
+}
+function updateMarkers(){
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ const grouped=new Map();
+ allChannels.forEach(c=>{if(!c.country||!c.longitude||!c.latitude)return;const key=c.country; if(!grouped.has(key))grouped.set(key,{lat:+c.latitude,lon:+c.longitude,n:0});grouped.get(key).n++});
+ grouped.forEach((v,code)=>{const m=L.marker([v.lat,v.lon],{icon:iconFor({})}).addTo(map);m.bindTooltip(`${countryName(code)} · ${v.n} kanal`);m.on('click',()=>{showChannels(code);map.setView([v.lat,v.lon],Math.max(map.getZoom(),4));});markers.push(m)});
+}
+async function playChannel(id){
+ const ch=allChannels.find(c=>c.id===id);if(!ch)return;
+ const url=streamFor(id);selectedChannel=ch;renderChannels();
+ $('playingName').textContent=ch.name||'TV Kanalı';$('playingCountry').textContent=countryName(ch.country)+' · '+(ch.languages||[]).join(', ');
+ $('liveState').textContent=url?'BAĞLANIYOR':'YAYIN YOK';
+ if(!url){$('videoShell').innerHTML='<div class="placeholder"><div class="big">⚠️</div><b>Yayın bağlantısı bulunamadı</b><p>Bu kanal için kullanılabilir bir yayın adresi listelenmemiş.</p></div>';return}
+ if(hls){hls.destroy();hls=null}
+ $('videoShell').innerHTML='<video id="tvVideo" controls autoplay playsinline></video>';
+ const video=$('tvVideo');
+ video.addEventListener('playing',()=>$('liveState').textContent='CANLI');
+ video.addEventListener('error',()=>$('liveState').textContent='YAYIN HATASI');
+ if(/\.m3u8($|\?)/i.test(url)){
+  if(Hls.isSupported()){hls=new Hls({enableWorker:true});hls.loadSource(url);hls.attachMedia(video);hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)$('liveState').textContent='YAYIN HATASI'})}
+  else if(video.canPlayType('application/vnd.apple.mpegurl'))video.src=url;
+  else {$('liveState').textContent='DESTEKLENMİYOR';return}
+ }else video.src=url;
+ video.play().catch(()=>{$('liveState').textContent='OYNATMA İÇİN TIKLA'});
+}
+$('stopBtn').onclick=()=>{if(hls){hls.destroy();hls=null}const v=document.querySelector('video');if(v)v.pause();$('liveState').textContent='DURDURULDU'};
+$('search').addEventListener('input',renderChannels);$('languageFilter').addEventListener('change',renderChannels);
+document.querySelectorAll('.country-btn').forEach(b=>b.onclick=()=>{const code=b.dataset.code;showChannels(code);const marker=markers.find(m=>m.getTooltip()?.getContent()?.startsWith(countryName(code)));if(marker)map.setView(marker.getLatLng(),4)});
+$('zoomIn').onclick=()=>map.zoomIn();$('zoomOut').onclick=()=>map.zoomOut();$('resetMap').onclick=()=>map.setView([22,0],2);
+async function load(){
+ try{
+  $('channels').innerHTML='<div class="empty">Açık TV kanal dizini indiriliyor…</div>';
+  const [c,s,countries]=await Promise.all([
+   fetch(API+'/channels.json').then(r=>{if(!r.ok)throw Error('channels');return r.json()}),
+   fetch(API+'/streams.json').then(r=>{if(!r.ok)throw Error('streams');return r.json()}),
+   fetch(API+'/countries.json').then(r=>r.json()).catch(()=>[])
+  ]);
+  allChannels=c.filter(x=>x.isp||true);allStreams=s;
+  countries.forEach(x=>{countryNames[x.code]=x.name});
+  const langs=[...new Set(allChannels.flatMap(c=>c.languages||[]))].filter(Boolean).sort();
+  $('languageFilter').innerHTML='<option value="">Tüm diller</option>'+langs.map(l=>`<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+  updateMarkers();$('countTag').textContent=allChannels.length+' KANAL';
+  showChannels('TR');
+ }catch(e){$('channels').innerHTML='<div class="empty">Kanal listesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</div>';$('countTag').textContent='BAĞLANTI YOK'}
+}
+load();
+</script>
+</body></html>
